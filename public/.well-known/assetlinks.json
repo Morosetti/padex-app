@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.padexapp.twa",
+      "sha256_cert_fingerprints": [
+        "D6:23:DE:49:EA:CF:D2:39:F4:B4:9F:CD:61:29:EC:3D:79:3C:E0:E0:49:0B:03:C7:38:DE:8B:81:34:DF:B6:B5"
+      ]
+    }
+  }
+]

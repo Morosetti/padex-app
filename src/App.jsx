@@ -1,0 +1,59 @@
+import { useEffect, useRef, useState } from "react";
+import { BrowserRouter, Routes, Route, useParams, Navigate } from "react-router-dom";
+import { useAuth } from "./hooks/useAuth";
+import { useLeague } from "./hooks/useLeague";
+import { joinLeagueAsViewer } from "./lib/leagueActions";
+import Home from "./components/Home";
+import Login from "./components/Login";
+import LeagueView from "./components/LeagueView";
+import ResetPassword from "./components/ResetPassword";
+
+function LeagueRoute() {
+  const { leagueId } = useParams();
+  const auth = useAuth();
+  const { user, loading: authLoading } = auth;
+  const [refreshTick, setRefreshTick] = useState(0);
+  const { league, role, members } = useLeague(leagueId, user?.id, refreshTick);
+  const joiningRef = useRef(false);
+
+  useEffect(() => {
+    if (user && league && role === null && !joiningRef.current) {
+      joiningRef.current = true;
+      joinLeagueAsViewer(leagueId, user)
+        .then(() => setRefreshTick((t) => t + 1))
+        .catch(() => {
+          joiningRef.current = false;
+        });
+    }
+  }, [user, league, role, leagueId]);
+
+  if (authLoading || league === undefined) {
+    return <p className="loading-state">Carregando…</p>;
+  }
+  if (!user) {
+    return <Login auth={auth} note="Entre para acessar esta liga." />;
+  }
+  if (league === null) {
+    return <p className="empty-note">Essa liga não existe ou o link está incorreto.</p>;
+  }
+  if (role === undefined || role === null) {
+    return <p className="loading-state">Entrando na liga…</p>;
+  }
+
+  return <LeagueView league={league} role={role} members={members} leagueId={leagueId} user={user} />;
+}
+
+export default function App() {
+  return (
+    <div className="duplas-app app-shell">
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/reset" element={<ResetPassword />} />
+          <Route path="/l/:leagueId" element={<LeagueRoute />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </div>
+  );
+}
