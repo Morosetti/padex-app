@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import EditableText from "./EditableText";
 import MembersPanel from "./MembersPanel";
 import InviteBox from "./InviteBox";
+import ClaimPlayerBox from "./ClaimPlayerBox";
 import DeleteLeagueBox from "./DeleteLeagueBox";
 import LeagueBoard from "./LeagueBoard";
 import { persistLeague } from "../lib/leagueActions";
@@ -36,7 +37,8 @@ export default function LeagueView({ league, role, members, leagueId, user }) {
 
       {showMembers && (
         <div className="panel members-block">
-          {isAdmin && <InviteBox leagueId={leagueId} />}
+          {isAdmin && <InviteBox leagueId={leagueId} inviteCode={league.inviteCode} />}
+          <ClaimPlayerBox leagueId={leagueId} players={league.players} currentUid={user.id} />
           <MembersPanel
             leagueId={leagueId}
             members={members}

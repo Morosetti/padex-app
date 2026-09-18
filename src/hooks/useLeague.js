@@ -6,6 +6,7 @@ function mapLeague(row) {
     id: row.id,
     name: row.name,
     ownerUid: row.owner_uid,
+    inviteCode: row.invite_code,
     format: row.format,
     pointsWin: row.points_win,
     pointsLoss: row.points_loss,

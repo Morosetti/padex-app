@@ -60,6 +60,45 @@ export async function joinLeagueAsViewer(leagueId, user) {
   if (error) throw error;
 }
 
+// Entrar com o código de convite da liga (sempre como "viewer"). Roda numa
+// função do banco porque quem ainda não é membro precisa encontrar a liga
+// pelo código sem depender de conseguir ler a tabela leagues por fora.
+export async function joinLeagueByCode(code, user) {
+  const { displayName, photoURL } = profileFrom(user);
+  const { data, error } = await supabase.rpc("join_league_by_code", {
+    p_code: code,
+    p_display_name: displayName,
+    p_photo_url: photoURL,
+  });
+  if (error) throw error;
+  return data; // uuid da liga
+}
+
+const INVITE_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+function randomInviteCode() {
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += INVITE_CODE_ALPHABET[Math.floor(Math.random() * INVITE_CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+// Gera um código novo e substitui o antigo. Se colidir com o código de outra
+// liga (raríssimo, mas possível), tenta de novo em vez de propagar o erro.
+export async function resetInviteCode(leagueId) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = randomInviteCode();
+    const { error } = await supabase
+      .from("leagues")
+      .update({ invite_code: code, updated_at: new Date().toISOString() })
+      .eq("id", leagueId);
+    if (!error) return code;
+    if (error.code !== "23505") throw error;
+  }
+  throw new Error("Não foi possível gerar um código único. Tente de novo.");
+}
+
 // Traduz as chaves usadas pelos componentes (camelCase) pras colunas do banco
 // (snake_case). Coluna nova precisa entrar aqui E em mapLeague (useLeague.js).
 const COLUMN_MAP = {
@@ -89,6 +128,17 @@ export async function persistLeague(leagueId, partial) {
   });
   dbPartial.updated_at = new Date().toISOString();
   const { error } = await supabase.from("leagues").update(dbPartial).eq("id", leagueId);
+  if (error) throw error;
+}
+
+// Vincula a conta logada a um atleta já cadastrado na liga (só pelo nome, sem
+// conta ainda). Não muda nada do histórico — só grava o uid dentro do
+// objeto do jogador em `players`, mantendo o mesmo id.
+export async function claimPlayer(leagueId, playerId) {
+  const { error } = await supabase.rpc("claim_player", {
+    p_league_id: leagueId,
+    p_player_id: playerId,
+  });
   if (error) throw error;
 }
 

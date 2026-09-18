@@ -24,6 +24,26 @@ const ERRORS = [
     label: "sem permissão para esta ação (só admins editam a liga)",
     match: (msg) => msg.includes("row-level security") || msg.includes("violates row level"),
   },
+  {
+    code: "04",
+    label: "código de convite inválido — confira se digitou certo ou peça um código novo",
+    match: (msg) => msg.includes("invalid_invite_code"),
+  },
+  {
+    code: "05",
+    label: "você já está vinculado a outro atleta nesta liga",
+    match: (msg) => msg.includes("already_claimed"),
+  },
+  {
+    code: "06",
+    label: "esse atleta não está mais disponível — talvez já tenha sido vinculado a outra conta",
+    match: (msg) => msg.includes("player_unavailable"),
+  },
+  {
+    code: "07",
+    label: "entre na liga antes de vincular sua conta a um atleta",
+    match: (msg) => msg.includes("not_a_member"),
+  },
 ];
 
 // Devolve "Erro NN — explicação curta" para erros catalogados, ou "Erro 00"

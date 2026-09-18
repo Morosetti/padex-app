@@ -34,18 +34,26 @@ export function useAuth() {
 
     loginEmail: (email, password) => supabase.auth.signInWithPassword({ email, password }),
 
+    // emailRedirectTo mantém a pessoa na mesma URL de onde saiu — mesmo motivo
+    // do OAuth acima. Se o cadastro exigir confirmação por e-mail, o link de
+    // confirmação abre de novo em /l/:leagueId (ou onde a pessoa estava) e a
+    // sessão é detectada automaticamente, sem precisar clicar no convite de novo.
     signUpEmail: (email, password, name) =>
       supabase.auth.signUp({
         email,
         password,
-        options: { data: { full_name: name }, emailRedirectTo: window.location.origin },
+        options: { data: { full_name: name }, emailRedirectTo: window.location.href },
       }),
 
-    // Manda o e-mail de redefinição. O link leva pra rota /reset, onde a pessoa
-    // digita a senha nova.
+    // Manda o e-mail de redefinição. O link sempre leva pra rota /reset (é a
+    // única forma de capturar o token de recuperação), mas carrega em "next"
+    // pra onde a pessoa estava — importante pra quem esqueceu a senha no meio
+    // de um convite: depois de trocar a senha ela volta pra liga, não pra Home.
     sendReset: (email) =>
       supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset`,
+        redirectTo: `${window.location.origin}/reset?next=${encodeURIComponent(
+          window.location.pathname + window.location.search
+        )}`,
       }),
 
     updatePassword: (password) => supabase.auth.updateUser({ password }),

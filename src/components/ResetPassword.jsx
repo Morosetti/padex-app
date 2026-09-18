@@ -1,6 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+
+// Só aceita um caminho relativo interno (ex: "/l/abc123") — nunca uma URL
+// completa, pra não virar um redirect aberto pra fora do app.
+function safeNext(next) {
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+}
 
 export default function ResetPassword() {
   const { user, loading, updatePassword } = useAuth();
@@ -9,6 +15,8 @@ export default function ResetPassword() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const next = safeNext(searchParams.get("next"));
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -23,7 +31,9 @@ export default function ResetPassword() {
       setError("Não foi possível salvar. O link pode ter expirado — peça um novo.");
       return;
     }
-    navigate("/");
+    // Volta pra onde a pessoa estava (ex: a liga do convite) em vez da Home —
+    // assim quem esqueceu a senha no meio de um convite não perde o lugar.
+    navigate(next);
   }
 
   if (loading) return <p className="loading-state">Carregando…</p>;
@@ -39,7 +49,7 @@ export default function ResetPassword() {
           Esse link de redefinição expirou ou já foi usado. Volte ao login e peça um novo em
           "Esqueci minha senha".
         </p>
-        <button className="primary-btn full" onClick={() => navigate("/")}>
+        <button className="primary-btn full" onClick={() => navigate(next)}>
           Voltar ao login
         </button>
       </div>

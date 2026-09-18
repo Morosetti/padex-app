@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BrowserRouter, Routes, Route, useParams, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useParams, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth";
 import { useLeague } from "./hooks/useLeague";
 import { joinLeagueAsViewer } from "./lib/leagueActions";
@@ -7,6 +7,8 @@ import Home from "./components/Home";
 import Login from "./components/Login";
 import LeagueView from "./components/LeagueView";
 import ResetPassword from "./components/ResetPassword";
+import Profile from "./components/Profile";
+import BottomNav from "./components/BottomNav";
 
 function LeagueRoute() {
   const { leagueId } = useParams();
@@ -43,17 +45,29 @@ function LeagueRoute() {
   return <LeagueView league={league} role={role} members={members} leagueId={leagueId} user={user} />;
 }
 
+function AppShell() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const showNav = !!user && pathname !== "/reset";
+
+  return (
+    <div className={"duplas-app app-shell" + (showNav ? " has-bottom-nav" : "")}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/perfil" element={<Profile />} />
+        <Route path="/reset" element={<ResetPassword />} />
+        <Route path="/l/:leagueId" element={<LeagueRoute />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      {showNav && <BottomNav />}
+    </div>
+  );
+}
+
 export default function App() {
   return (
-    <div className="duplas-app app-shell">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/reset" element={<ResetPassword />} />
-          <Route path="/l/:leagueId" element={<LeagueRoute />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </div>
+    <BrowserRouter>
+      <AppShell />
+    </BrowserRouter>
   );
 }

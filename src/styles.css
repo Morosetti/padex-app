@@ -86,6 +86,26 @@ html, body, #root {
 .oauth-btn.facebook { background: #1877F2; color: white; border-color: #1877F2; }
 .oauth-btn.facebook:hover { background: #1562d1; }
 
+.header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.header-actions .badge { text-decoration: none; display: inline-block; }
+
+/* Criar ou entrar numa liga (Home) */
+.home-actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 4px 0 6px; }
+.secondary-btn {
+  background: transparent; border: 1.5px solid var(--ball); color: var(--ball);
+  border-radius: 8px; padding: 12px 20px; font-family: 'Oswald', sans-serif; font-weight: 600;
+  font-size: 15px; cursor: pointer; letter-spacing: 0.01em;
+}
+.secondary-btn:hover { background: rgba(216,194,74,0.12); }
+.join-card {
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px;
+  padding: 18px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  max-width: 420px;
+}
+.join-card h3 { font-size: 17px; }
+.join-card .invite-note { color: var(--paper); opacity: 0.75; }
+.join-card .add-pair { width: 100%; }
+
 /* League list */
 .league-list { list-style: none; padding: 0; margin: 0 0 24px; display: flex; flex-direction: column; gap: 8px; }
 .league-list li {
@@ -306,18 +326,30 @@ html, body, #root {
 
 /* Members & invite */
 .members-block { display: flex; flex-direction: column; gap: 20px; }
-.invite-box h3, .members-panel h3 { color: var(--ink); font-size: 15px; margin-bottom: 8px; }
+.invite-box h3, .members-panel h3, .claim-box h3 { color: var(--ink); font-size: 15px; margin-bottom: 8px; }
 .invite-note { color: var(--ink-soft); font-size: 13px; line-height: 1.5; margin: 0 0 10px; }
 .invite-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .invite-row input {
   flex: 1; min-width: 200px; background: var(--paper-dim); border: 1px solid rgba(0,0,0,0.15);
   border-radius: 6px; padding: 9px 10px; font-size: 13.5px; color: var(--ink);
 }
+.invite-code-block { margin-top: 14px; padding-top: 14px; border-top: 1px dashed rgba(0,0,0,0.15); }
+.invite-code-label { display: block; font-size: 12.5px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+.invite-code-input { max-width: 140px; font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; }
 .members-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .members-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }
 .member-name { font-weight: 500; }
 .owner-tag { font-size: 12px; color: var(--ink-soft); }
 .member-actions { display: flex; gap: 12px; margin-left: auto; }
+
+/* Vincular conta a um atleta já cadastrado */
+.claim-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.claim-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--ink); }
+.linked-tag {
+  font-size: 11px; color: var(--grass); border: 1px solid var(--grass); border-radius: 999px;
+  padding: 2px 8px; white-space: nowrap;
+}
+.pair-name-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 @media (max-width: 520px) {
   .match-body { flex-wrap: wrap; justify-content: center; text-align: center; }
@@ -457,4 +489,85 @@ html, body, #root {
   width: 56px; text-align: center; border: 1px solid rgba(0,0,0,0.2); border-radius: 6px;
   padding: 6px 4px; font-family: 'Oswald', sans-serif; font-size: 14px;
   color: var(--ink); background: var(--paper-dim);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Perfil                                                             */
+/* ------------------------------------------------------------------ */
+
+.profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.profile-avatar {
+  width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+  background: var(--ball); color: var(--court-deep);
+}
+.profile-avatar.placeholder {
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 26px;
+}
+.profile-email { color: var(--paper); opacity: 0.75; font-size: 13px; margin: 2px 0 0; }
+.panel .panel-title { color: var(--ink); font-size: 17px; margin: 0 0 10px; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.stat-card {
+  background: var(--paper-dim); border-radius: 10px; padding: 14px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+}
+.stat-value { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 22px; color: var(--court); }
+.stat-value.negative { color: var(--brick); }
+.stat-label { font-size: 11.5px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* ------------------------------------------------------------------ */
+/*  Navegação inferior flutuante                                      */
+/* ------------------------------------------------------------------ */
+
+.app-shell.has-bottom-nav { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+
+.bottom-nav {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 6px;
+  background: rgba(18, 38, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38), 0 2px 8px rgba(0, 0, 0, 0.22);
+  z-index: 40;
+}
+
+.bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 78px;
+  padding: 9px 4px 8px;
+  border-radius: 15px;
+  color: var(--paper);
+  opacity: 0.6;
+  text-decoration: none;
+  font-family: 'Oswald', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+.bottom-nav-item:hover { opacity: 0.88; }
+.bottom-nav-item:active { transform: scale(0.94); }
+.bottom-nav-item.active {
+  opacity: 1;
+  background: var(--ball);
+  color: var(--court-deep);
+  font-weight: 600;
+}
+.bottom-nav-icon { display: block; }
+.bottom-nav-item:focus-visible { outline: 2px solid var(--ball); outline-offset: 2px; }
+.bottom-nav-item.active:focus-visible { outline-color: var(--paper); }
+
+@media (max-width: 380px) {
+  .bottom-nav-item { width: 68px; font-size: 10.5px; }
 }

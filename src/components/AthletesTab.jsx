@@ -69,11 +69,14 @@ export default function AthletesTab({
               <ul className="pairs-list">
                 {pool.players.map((p) => (
                   <li key={p.id}>
-                    <EditableText
-                      value={p.name}
-                      editable={isAdmin}
-                      onSave={(name) => onRenameAthlete(p.id, name)}
-                    />
+                    <span className="pair-name-group">
+                      <EditableText
+                        value={p.name}
+                        editable={isAdmin}
+                        onSave={(name) => onRenameAthlete(p.id, name)}
+                      />
+                      {p.uid && <span className="linked-tag">conta vinculada</span>}
+                    </span>
                     {isAdmin && (
                       <button className="icon-btn" onClick={() => onRemoveAthlete(p.id)}>
                         ×

@@ -4,6 +4,17 @@
 
 create extension if not exists pgcrypto;
 
+-- Gera um código de convite curto e fácil de digitar (6 caracteres, sem 0/O/1/I/L
+-- pra evitar confusão). Usado como valor padrão da coluna invite_code e também
+-- na hora de resetar o código.
+create or replace function public.generate_invite_code()
+returns text
+language sql
+as $$
+  select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', (floor(random() * 32) + 1)::int, 1), '')
+  from generate_series(1, 6);
+$$;
+
 /* ------------------------------------------------------------------ */
 /*  Tabelas                                                            */
 /* ------------------------------------------------------------------ */
@@ -12,6 +23,7 @@ create table public.leagues (
   id                uuid primary key default gen_random_uuid(),
   name              text not null,
   owner_uid         uuid not null references auth.users(id),
+  invite_code       text unique default public.generate_invite_code(),
   format            text not null check (format in ('liga', 'americano')),
   points_win        int not null default 3,
   points_loss       int not null default 0,
@@ -204,6 +216,116 @@ end;
 $$;
 
 grant execute on function public.create_league to authenticated;
+
+/* ------------------------------------------------------------------ */
+/*  Entrar numa liga por código de convite                             */
+/* ------------------------------------------------------------------ */
+
+-- O código (invite_code) é o convite: só o admin vê e compartilha. Quem entra
+-- por aqui sempre vira "viewer" — nunca admin. A busca roda como security
+-- definer pra não depender de a pessoa já enxergar a liga via RLS.
+create or replace function public.join_league_by_code(
+  p_code text,
+  p_display_name text,
+  p_photo_url text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target_id uuid;
+begin
+  select id into target_id
+    from public.leagues
+   where invite_code = upper(trim(p_code));
+
+  if target_id is null then
+    raise exception 'invalid_invite_code';
+  end if;
+
+  insert into public.league_members (league_id, uid, role, display_name, photo_url)
+  values (target_id, auth.uid(), 'viewer', p_display_name, p_photo_url)
+  on conflict (league_id, uid) do nothing;
+
+  return target_id;
+end;
+$$;
+
+grant execute on function public.join_league_by_code(text, text, text) to authenticated;
+
+/* ------------------------------------------------------------------ */
+/*  Vincular a conta a um atleta já cadastrado (placeholder)           */
+/* ------------------------------------------------------------------ */
+
+-- Quando alguém que já jogava (cadastrado só pelo nome, sem conta) cria um
+-- login e entra na liga, essa função deixa a pessoa "assumir" aquele atleta:
+-- grava o uid dentro do objeto do jogador em `players` (mesmo id, mesmo
+-- histórico) — nenhuma partida ou placar já lançado muda. Roda como security
+-- definer porque só admin tem permissão de update em `leagues` via RLS, e
+-- aqui quem está vinculando é a própria pessoa, não o admin.
+create or replace function public.claim_player(
+  p_league_id uuid,
+  p_player_id text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid text := auth.uid()::text;
+  v_is_member boolean;
+  v_already_claimed boolean;
+  v_players jsonb;
+  v_updated jsonb;
+  v_ok boolean;
+begin
+  select exists(
+    select 1 from public.league_members
+    where league_id = p_league_id and uid = auth.uid()
+  ) into v_is_member;
+  if not v_is_member then
+    raise exception 'not_a_member';
+  end if;
+
+  select players into v_players from public.leagues where id = p_league_id;
+  if v_players is null then
+    raise exception 'league_not_found';
+  end if;
+
+  select exists(
+    select 1 from jsonb_array_elements(v_players) as p
+    where (p->>'uid') = v_uid
+  ) into v_already_claimed;
+  if v_already_claimed then
+    raise exception 'already_claimed';
+  end if;
+
+  select jsonb_agg(
+    case
+      when (elem->>'id') = p_player_id and (elem->>'uid') is null
+        then elem || jsonb_build_object('uid', v_uid)
+      else elem
+    end
+  )
+  into v_updated
+  from jsonb_array_elements(v_players) as elem;
+
+  select exists(
+    select 1 from jsonb_array_elements(v_updated) as e
+    where (e->>'id') = p_player_id and (e->>'uid') = v_uid
+  ) into v_ok;
+  if not v_ok then
+    raise exception 'player_unavailable';
+  end if;
+
+  update public.leagues set players = v_updated, updated_at = now() where id = p_league_id;
+end;
+$$;
+
+grant execute on function public.claim_player(uuid, text) to authenticated;
 
 /* ------------------------------------------------------------------ */
 /*  Realtime: liga as tabelas ao canal padrão do Supabase Realtime      */
