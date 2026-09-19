@@ -57,7 +57,7 @@ export default function Home() {
           <Link className="badge viewer" to="/perfil">
             {displayName(user)} · perfil
           </Link>
-          <button className="badge viewer" onClick={logout}>
+          <button className="badge danger" onClick={logout}>
             sair
           </button>
         </div>

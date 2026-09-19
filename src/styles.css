@@ -133,7 +133,7 @@ html, body, #root {
 .wizard-group-row { display: flex; gap: 8px; align-items: center; }
 .wizard-group-row input { flex: 1; }
 .form-error { color: #F0B4A6; font-size: 13.5px; margin: 0; }
-.panel .form-error { color: var(--brick); }
+.panel .form-error, .auth-card .form-error { color: var(--brick); }
 
 /* Format picker */
 .format-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
@@ -210,6 +210,8 @@ html, body, #root {
 }
 .badge.admin { background: var(--ball); color: var(--court-deep); }
 .badge.viewer { background: rgba(255,255,255,0.1); color: var(--paper); border: 1px solid rgba(255,255,255,0.25); }
+.badge.danger { background: transparent; color: #E39C89; border: 1px solid rgba(154,66,41,0.5); }
+.badge.danger:hover { background: rgba(154,66,41,0.15); }
 
 /* Tabs — controle segmentado destacado */
 .tabs {
