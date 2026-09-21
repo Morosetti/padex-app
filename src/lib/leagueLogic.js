@@ -2,6 +2,15 @@ export function genId() {
   return Math.random().toString(36).slice(2, 10);
 }
 
+export function shuffled(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 export const WEEKDAY_LABELS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 // Data de hoje no fuso local ("AAAA-MM-DD"). toISOString() direto daria UTC,
@@ -207,7 +216,7 @@ export function leagueProgress(league) {
 /*  Sorteio                                                            */
 /* ------------------------------------------------------------------ */
 
-function pairKey(a, b) {
+export function pairKey(a, b) {
   return [a, b].sort().join("|");
 }
 
@@ -382,6 +391,21 @@ function scheduleIntoSlots(matches, courts) {
   return scheduled;
 }
 
+// Agrupa partidas pela rodada em que caem (mesmo slot = jogadas ao mesmo
+// tempo, em quadras diferentes). Partidas antigas, salvas antes das rodadas
+// existirem, caem todas numa rodada só.
+export function groupBySlot(matches) {
+  const bySlot = {};
+  matches.forEach((m) => {
+    const slot = m.slot || 1;
+    (bySlot[slot] = bySlot[slot] || []).push(m);
+  });
+  return Object.keys(bySlot)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .map((slot) => ({ slot, matches: bySlot[slot].sort((a, b) => a.court - b.court) }));
+}
+
 // Sorteia os jogos normais de um dia. A final é sorteada depois, por drawFinal.
 export function drawDay(league, day) {
   const pools = poolsOf(league);
@@ -524,4 +548,246 @@ export function drawFinal(league, day) {
   };
 
   return { matches: [...(league.matches || []), finalMatch], error: null };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Torneio: duplas fixas, evento único (grupos e/ou mata-mata)        */
+/* ------------------------------------------------------------------ */
+
+// Trata cada dupla como uma "entidade" pra reaproveitar computeStandings
+// sem duplicar a lógica de pontuação.
+export function pairsAsEntities(pairs, playersById) {
+  return (pairs || []).map((p) => ({
+    id: p.id,
+    name: p.playerIds.map((id) => playersById[id]?.name || "?").join(" & "),
+    carry: p.carry,
+  }));
+}
+
+// Reescreve teamA/teamB das partidas (hoje, 2 playerIds da dupla) pro id da
+// própria dupla, no formato de time que computeStandings espera ([id]).
+export function toPairMatches(pairs, matches) {
+  const idOf = (teamIds) => {
+    const key = pairKey(teamIds[0], teamIds[1]);
+    return (pairs || []).find((p) => pairKey(p.playerIds[0], p.playerIds[1]) === key)?.id;
+  };
+  return (matches || [])
+    .map((m) => {
+      const a = idOf(m.teamA);
+      const b = idOf(m.teamB);
+      return a && b ? { ...m, teamA: [a], teamB: [b] } : null;
+    })
+    .filter(Boolean);
+}
+
+// Classificação da fase de grupos do Torneio (ignora partidas de mata-mata).
+export function pairStandings(league, playersById) {
+  const pairs = league.pairs || [];
+  const entities = pairsAsEntities(pairs, playersById);
+  const matches = toPairMatches(pairs, (league.matches || []).filter((m) => !m.isBracket));
+  return computeStandings(entities, matches, league.pointsWin, league.pointsLoss);
+}
+
+// Todo mundo já jogou contra todo mundo e tem placar lançado.
+export function roundRobinComplete(league) {
+  const matches = (league.matches || []).filter((m) => !m.isBracket);
+  return matches.length > 0 && matches.every((m) => m.scoreA != null && m.scoreB != null);
+}
+
+// Sorteia os jogos de todos-contra-todos entre as duplas fixas (método do
+// círculo: fixa a primeira dupla e roda as demais a cada rodada, garantindo
+// que cada uma enfrenta as outras exatamente uma vez). Evento único: substitui
+// os jogos de grupo de uma vez só, mantendo os de mata-mata já gerados.
+export function generateRoundRobin(league) {
+  const pairs = league.pairs || [];
+  if (pairs.length < 2) {
+    return { matches: null, error: "É preciso pelo menos 2 duplas para gerar os jogos." };
+  }
+
+  const byPairId = {};
+  pairs.forEach((p) => (byPairId[p.id] = p));
+
+  const list = pairs.map((p) => p.id);
+  if (list.length % 2 !== 0) list.push(null); // dupla de folga na rodada, se for número ímpar
+  const n = list.length;
+
+  const flat = [];
+  for (let round = 0; round < n - 1; round++) {
+    for (let i = 0; i < n / 2; i++) {
+      const a = list[i];
+      const b = list[n - 1 - i];
+      if (a != null && b != null) {
+        flat.push({
+          id: genId(),
+          day: 1,
+          groupId: null,
+          slot: 0,
+          court: 0,
+          teamA: byPairId[a].playerIds,
+          teamB: byPairId[b].playerIds,
+          scoreA: null,
+          scoreB: null,
+          isFinal: false,
+        });
+      }
+    }
+    list.splice(1, 0, list.pop()); // roda todo mundo, menos a primeira posição
+  }
+
+  const courts = Math.max(1, league.courtsCount || 1);
+  const bracketMatches = (league.matches || []).filter((m) => m.isBracket);
+  return { matches: [...bracketMatches, ...scheduleIntoSlots(flat, courts)], error: null };
+}
+
+function nextPowerOf2(n) {
+  let p = 1;
+  while (p < n) p *= 2;
+  return p;
+}
+
+// Ordem de semeadura padrão de chave (1 encontra o pior colocado, evitando
+// que os favoritos se cruzem cedo). Ex.: tamanho 4 -> [1,4,2,3].
+function seedOrder(size) {
+  let seeds = [1];
+  while (seeds.length < size) {
+    const n = seeds.length * 2;
+    const next = [];
+    seeds.forEach((s) => next.push(s, n + 1 - s));
+    seeds = next;
+  }
+  return seeds;
+}
+
+// Monta uma fase da chave a partir dos slots {a, b} (ids de dupla, ou null
+// pra bye). Cria uma partida de verdade só quando os dois lados existem —
+// bye já sai com o vencedor definido, sem jogo.
+function buildBracketRound(byPairId, slots, round, courts) {
+  const real = [];
+  const withMatch = slots.map((slot) => {
+    if (slot.a != null && slot.b != null) {
+      const match = {
+        id: genId(),
+        day: 1,
+        groupId: null,
+        slot: 0,
+        court: 0,
+        teamA: byPairId[slot.a].playerIds,
+        teamB: byPairId[slot.b].playerIds,
+        scoreA: null,
+        scoreB: null,
+        isFinal: false,
+        isBracket: true,
+        round,
+      };
+      real.push(match);
+      return { a: slot.a, b: slot.b, matchId: match.id, winner: null, _matchRef: match.id };
+    }
+    return { a: slot.a, b: slot.b, matchId: null, winner: slot.a ?? slot.b ?? null };
+  });
+
+  const scheduledById = {};
+  scheduleIntoSlots(real, courts).forEach((m) => (scheduledById[m.id] = m));
+
+  const finalSlots = withMatch.map(({ _matchRef, ...rest }) => rest);
+  const finalMatches = withMatch.filter((s) => s._matchRef).map((s) => scheduledById[s._matchRef]);
+  return { slots: finalSlots, matches: finalMatches };
+}
+
+// Gera a chave de mata-mata a partir da ordem de semeadura recebida (aleatória
+// pro modo só mata-mata, ou pela classificação de grupos no modo combinado).
+// Substitui qualquer chave/jogos de mata-mata anteriores.
+export function generateBracket(league, seededPairIds) {
+  if (!seededPairIds || seededPairIds.length < 2) {
+    return { bracket: null, matches: null, error: "É preciso pelo menos 2 duplas para gerar a chave." };
+  }
+
+  const byPairId = {};
+  (league.pairs || []).forEach((p) => (byPairId[p.id] = p));
+
+  const size = nextPowerOf2(seededPairIds.length);
+  const positions = seedOrder(size).map((seedNum) =>
+    seedNum <= seededPairIds.length ? seededPairIds[seedNum - 1] : null
+  );
+
+  const slots = [];
+  for (let i = 0; i < positions.length; i += 2) {
+    slots.push({ a: positions[i], b: positions[i + 1] ?? null });
+  }
+
+  const courts = Math.max(1, league.courtsCount || 1);
+  const { slots: round1Slots, matches: round1Matches } = buildBracketRound(byPairId, slots, 1, courts);
+
+  const bracket = { rounds: [round1Slots] };
+  const matches = [...(league.matches || []).filter((m) => !m.isBracket), ...round1Matches];
+  return { bracket, matches, error: null };
+}
+
+// Lê a chave gravada e resolve os vencedores de cada slot a partir do placar
+// das partidas — sem persistir nada. Serve pra exibir a chave (inclusive
+// vencedores ainda não "avançados" oficialmente) e pra decidir se dá pra
+// liberar o botão de gerar a próxima fase.
+export function bracketStatus(league) {
+  const bracket = league.bracket;
+  if (!bracket || !bracket.rounds || bracket.rounds.length === 0) {
+    return { rounds: [], champion: null, canAdvance: false };
+  }
+
+  const matchesById = {};
+  (league.matches || []).forEach((m) => (matchesById[m.id] = m));
+
+  const rounds = bracket.rounds.map((round) =>
+    round.map((slot) => {
+      if (slot.winner || !slot.matchId) return slot;
+      const m = matchesById[slot.matchId];
+      if (!m || m.scoreA == null || m.scoreB == null) return slot;
+      const winnerTeam = m.scoreA > m.scoreB ? m.teamA : m.teamB;
+      const key = pairKey(winnerTeam[0], winnerTeam[1]);
+      const pair = (league.pairs || []).find((p) => pairKey(p.playerIds[0], p.playerIds[1]) === key);
+      return pair ? { ...slot, winner: pair.id } : slot;
+    })
+  );
+
+  const last = rounds[rounds.length - 1];
+  const lastComplete = last.every((s) => s.winner);
+  return {
+    rounds,
+    champion: last.length === 1 && lastComplete ? last[0].winner : null,
+    canAdvance: lastComplete && last.length > 1,
+  };
+}
+
+// Junta os vencedores da fase atual dois a dois e monta a fase seguinte.
+export function advanceBracket(league) {
+  const status = bracketStatus(league);
+  if (status.rounds.length === 0) {
+    return { bracket: null, matches: null, error: "Gere a chave antes de avançar de fase." };
+  }
+  if (!status.canAdvance) {
+    return {
+      bracket: null,
+      matches: null,
+      error: status.champion
+        ? "O campeão já foi decidido."
+        : "Lance o placar de todos os jogos da fase atual antes de avançar.",
+    };
+  }
+
+  const current = status.rounds[status.rounds.length - 1];
+  const winners = current.map((s) => s.winner);
+  const nextSlots = [];
+  for (let i = 0; i < winners.length; i += 2) {
+    nextSlots.push({ a: winners[i], b: winners[i + 1] ?? null });
+  }
+
+  const byPairId = {};
+  (league.pairs || []).forEach((p) => (byPairId[p.id] = p));
+  const courts = Math.max(1, league.courtsCount || 1);
+  const nextRound = status.rounds.length + 1;
+  const { slots: builtSlots, matches: newMatches } = buildBracketRound(byPairId, nextSlots, nextRound, courts);
+
+  return {
+    bracket: { rounds: [...status.rounds, builtSlots] },
+    matches: [...(league.matches || []), ...newMatches],
+    error: null,
+  };
 }

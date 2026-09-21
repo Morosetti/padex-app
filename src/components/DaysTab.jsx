@@ -1,65 +1,6 @@
 import { useMemo, useState } from "react";
-import { formatDateLabel, leagueProgress, poolsOf } from "../lib/leagueLogic";
-
-function MatchRow({ match, playersById, groupName, isAdmin, onScoreChange }) {
-  const names = (ids) => ids.map((id) => playersById[id]?.name || "?").join(" & ");
-  const isPlayed = match.scoreA != null && match.scoreB != null;
-
-  return (
-    <div className={"match-row" + (isPlayed ? " played" : "")}>
-      <div className="match-meta">
-        <span className="sched-tag">Quadra {match.court}</span>
-        {match.isFinal ? (
-          <span className="final-tag">Final do dia</span>
-        ) : (
-          groupName && <span className="round-tag">{groupName}</span>
-        )}
-      </div>
-      <div className="match-body">
-        <div className="match-name left">{names(match.teamA)}</div>
-        {isAdmin ? (
-          <div className="match-score-input">
-            <input
-              type="number"
-              min="0"
-              inputMode="numeric"
-              defaultValue={match.scoreA ?? ""}
-              onBlur={(e) => onScoreChange(match.id, "scoreA", e.target.value)}
-            />
-            <span className="x">×</span>
-            <input
-              type="number"
-              min="0"
-              inputMode="numeric"
-              defaultValue={match.scoreB ?? ""}
-              onBlur={(e) => onScoreChange(match.id, "scoreB", e.target.value)}
-            />
-          </div>
-        ) : (
-          <div className="match-score">
-            {isPlayed ? `${match.scoreA} × ${match.scoreB}` : <span className="pending">a definir</span>}
-          </div>
-        )}
-        <div className="match-name right">{names(match.teamB)}</div>
-      </div>
-    </div>
-  );
-}
-
-// Agrupa as partidas pelas rodadas do dia (cada rodada ocupa as quadras ao
-// mesmo tempo). Partidas antigas, salvas antes das rodadas existirem, caem
-// todas numa rodada só.
-function slotsOf(matches) {
-  const bySlot = {};
-  matches.forEach((m) => {
-    const slot = m.slot || 1;
-    (bySlot[slot] = bySlot[slot] || []).push(m);
-  });
-  return Object.keys(bySlot)
-    .map(Number)
-    .sort((a, b) => a - b)
-    .map((slot) => ({ slot, matches: bySlot[slot].sort((a, b) => a.court - b.court) }));
-}
+import { formatDateLabel, leagueProgress, poolsOf, groupBySlot } from "../lib/leagueLogic";
+import MatchRow from "./MatchRow";
 
 export default function DaysTab({ league, playersById, isAdmin, onScoreChange, onDrawDay, onDrawFinal, error }) {
   const prog = useMemo(() => leagueProgress(league), [league]);
@@ -119,7 +60,7 @@ export default function DaysTab({ league, playersById, isAdmin, onScoreChange, o
         </div>
       ) : (
         <>
-          {slotsOf(day.regular).map(({ slot, matches }) => (
+          {groupBySlot(day.regular).map(({ slot, matches }) => (
             <section className="slot-block" key={slot}>
               <h4 className="slot-title">{slot}ª rodada do dia</h4>
               <div className="fixtures">

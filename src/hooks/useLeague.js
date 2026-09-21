@@ -20,10 +20,15 @@ function mapLeague(row) {
     relegationSpots: row.relegation_spots ?? 0,
     progressiveUnlock: row.progressive_unlock ?? true,
     finalEnabled: row.final_enabled ?? false,
+    updatedAt: row.updated_at,
     partnerRepeat: row.partner_repeat ?? "evitar",
+    tournamentMode: row.tournament_mode ?? "grupos",
+    qualifiersCount: row.qualifiers_count ?? 4,
     groups: row.groups || [],
+    pairs: row.pairs || [],
     players: row.players || [],
     matches: row.matches || [],
+    bracket: row.bracket || {},
     byes: row.byes || {},
   };
 }

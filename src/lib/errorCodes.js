@@ -1,58 +1,66 @@
 // Catálogo de erros do Padex.
 //
-// A ideia: em vez de jogar a mensagem crua do Supabase na tela (que costuma ser
-// um parágrafo técnico), cada erro conhecido ganha um número curto. A mensagem
-// completa continua indo pro console do navegador (F12), pra diagnóstico.
+// Ideia: em vez de jogar a mensagem crua do Supabase na tela (um parágrafo
+// técnico), cada erro conhecido vira uma frase curta que diz o que aconteceu
+// e o que fazer a respeito. O erro técnico completo continua indo pro console
+// do navegador, para quem for investigar — nunca aparece pro usuário.
 //
-// Ao descobrir um erro novo, adicione uma entrada aqui com o próximo número.
+// Ao descobrir um erro novo, adicione uma entrada aqui.
 
 const ERRORS = [
   {
-    code: "01",
-    label: "banco desatualizado — rode o SQL de migração mais recente no SQL Editor",
+    code: "banco-desatualizado",
+    label: "O app precisa de uma atualização antes de continuar. Avise quem administra esta liga.",
     match: (msg) =>
       msg.includes("create_league") &&
       (msg.includes("could not find the function") || msg.includes("is not unique")),
   },
   {
-    code: "02",
-    label: "coluna faltando no banco — rode o SQL de migração mais recente",
+    code: "coluna-faltando",
+    label: "O app precisa de uma atualização antes de continuar. Avise quem administra esta liga.",
     match: (msg) => msg.includes("column") && (msg.includes("does not exist") || msg.includes("schema cache")),
   },
   {
-    code: "03",
-    label: "sem permissão para esta ação (só admins editam a liga)",
+    code: "sem-permissao",
+    label: "Você não tem permissão para fazer isso — só admins editam a liga.",
     match: (msg) => msg.includes("row-level security") || msg.includes("violates row level"),
   },
   {
-    code: "04",
-    label: "código de convite inválido — confira se digitou certo ou peça um código novo",
+    code: "convite-invalido",
+    label: "Esse código de convite não é válido. Confira se digitou certo ou peça um código novo.",
     match: (msg) => msg.includes("invalid_invite_code"),
   },
   {
-    code: "05",
-    label: "você já está vinculado a outro atleta nesta liga",
+    code: "ja-vinculado",
+    label: "Você já está vinculado a outro atleta nesta liga.",
     match: (msg) => msg.includes("already_claimed"),
   },
   {
-    code: "06",
-    label: "esse atleta não está mais disponível — talvez já tenha sido vinculado a outra conta",
+    code: "atleta-indisponivel",
+    label: "Esse atleta não está mais disponível — talvez já tenha sido vinculado a outra conta.",
     match: (msg) => msg.includes("player_unavailable"),
   },
   {
-    code: "07",
-    label: "entre na liga antes de vincular sua conta a um atleta",
+    code: "nao-e-membro",
+    label: "Entre na liga antes de vincular sua conta a um atleta.",
     match: (msg) => msg.includes("not_a_member"),
+  },
+  {
+    code: "conflito-concorrencia",
+    label: "Alguém mais salvou uma mudança nesta liga agora há pouco. A tela já foi atualizada com a versão mais recente — confira e lance de novo.",
+    match: (msg) => msg.includes("stale_write"),
   },
 ];
 
-// Devolve "Erro NN — explicação curta" para erros catalogados, ou "Erro 00"
-// para qualquer coisa ainda não mapeada.
-export function describeError(err, fallback = "falha inesperada") {
+// Devolve uma mensagem curta e acionável para erros catalogados, ou o texto de
+// fallback do chamador (completado com uma sugestão de próximo passo) para
+// qualquer coisa ainda não mapeada.
+export function describeError(err, fallback = "Algo deu errado") {
   const raw = err?.message || err?.hint || String(err || "");
   console.error("[Padex] erro:", raw, err);
 
   const hit = ERRORS.find((e) => e.match(raw.toLowerCase()));
-  if (hit) return `Erro ${hit.code} — ${hit.label}`;
-  return `Erro 00 — ${fallback} (detalhes no console, tecla F12)`;
+  if (hit) return hit.label;
+  const sentence = fallback.charAt(0).toUpperCase() + fallback.slice(1);
+  return `${sentence}. Tente novamente em instantes.`;
 }

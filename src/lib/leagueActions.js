@@ -42,6 +42,12 @@ export async function createLeague(name, format, config, user) {
   if (config.partnerRepeat && config.partnerRepeat !== "evitar") {
     await persistLeague(data, { partnerRepeat: config.partnerRepeat });
   }
+  if (format === "torneio") {
+    await persistLeague(data, {
+      tournamentMode: config.tournamentMode || "grupos",
+      qualifiersCount: config.qualifiersCount || 4,
+    });
+  }
   return data;
 }
 
@@ -119,16 +125,30 @@ const COLUMN_MAP = {
   progressiveUnlock: "progressive_unlock",
   finalEnabled: "final_enabled",
   partnerRepeat: "partner_repeat",
+  tournamentMode: "tournament_mode",
+  qualifiersCount: "qualifiers_count",
+  pairs: "pairs",
+  bracket: "bracket",
 };
 
-export async function persistLeague(leagueId, partial) {
+// `expectedUpdatedAt`: quando informado, a escrita só acontece se ninguém
+// mexeu na liga desde a última leitura (evita que dois admins lançando
+// placares ao mesmo tempo se sobrescrevam silenciosamente). Se a liga mudou
+// nesse meio-tempo, joga "stale_write" — o realtime já traz a versão nova.
+export async function persistLeague(leagueId, partial, { expectedUpdatedAt } = {}) {
   const dbPartial = {};
   Object.entries(partial).forEach(([key, value]) => {
     dbPartial[COLUMN_MAP[key] || key] = value;
   });
   dbPartial.updated_at = new Date().toISOString();
-  const { error } = await supabase.from("leagues").update(dbPartial).eq("id", leagueId);
+
+  let query = supabase.from("leagues").update(dbPartial).eq("id", leagueId);
+  if (expectedUpdatedAt) query = query.eq("updated_at", expectedUpdatedAt);
+  const { data, error } = await query.select("id");
   if (error) throw error;
+  if (expectedUpdatedAt && (!data || data.length === 0)) {
+    throw new Error("stale_write");
+  }
 }
 
 // Vincula a conta logada a um atleta já cadastrado na liga (só pelo nome, sem
