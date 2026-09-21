@@ -115,10 +115,7 @@ export default function CreateLeagueForm({ user, onDone }) {
     setStepIndex((i) => Math.max(i - 1, 0));
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (!isLastStep) return goNext();
-
+  async function createLeagueNow() {
     if (!name.trim()) return setError("Dê um nome para a liga.");
     if (!isTorneio && Number(pointsWin) <= Number(pointsLoss)) {
       return setError("Os pontos por vitória precisam ser maiores que os pontos por derrota.");
@@ -177,7 +174,17 @@ export default function CreateLeagueForm({ user, onDone }) {
   }
 
   return (
-    <form className="wizard-form" onSubmit={handleSubmit}>
+    <form
+      className="wizard-form"
+      // Nenhum botão aqui é type="submit" de propósito — o navegador decide
+      // sozinho, a partir do próprio DOM, quando um Enter ou um clique
+      // implicitamente submete o form (em campo de texto, número, ou até
+      // checkbox focado), e isso já causou o form inteiro ser enviado no meio
+      // de um passo do wizard. onSubmit fica só como rede de segurança: não
+      // faz nada além de bloquear esse envio nativo, que nunca é intencional
+      // aqui. Avançar passo e criar a liga acontecem só via onClick explícito.
+      onSubmit={(e) => e.preventDefault()}
+    >
       <div className="wizard-progress">
         <span className="wizard-progress-label">
           Passo {stepIndex + 1} de {steps.length} — {step.label}
@@ -448,7 +455,7 @@ export default function CreateLeagueForm({ user, onDone }) {
         </>
       )}
 
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
 
       <div className="wizard-actions">
         {stepIndex > 0 && (
@@ -457,7 +464,7 @@ export default function CreateLeagueForm({ user, onDone }) {
           </button>
         )}
         {isLastStep ? (
-          <button type="submit" className="primary-btn" disabled={saving}>
+          <button type="button" className="primary-btn" disabled={saving} onClick={createLeagueNow}>
             {saving ? "Criando…" : "Criar liga"}
           </button>
         ) : (

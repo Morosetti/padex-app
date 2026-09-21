@@ -35,7 +35,7 @@ export default function DaysTab({ league, playersById, isAdmin, onScoreChange, o
         ))}
       </div>
 
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
 
       {!day.drawn ? (
         <div className="day-empty">

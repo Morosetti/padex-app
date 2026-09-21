@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Routes, Route, useParams, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth";
 import { useLeague } from "./hooks/useLeague";
 import { joinLeagueAsViewer } from "./lib/leagueActions";
 import Home from "./components/Home";
 import Login from "./components/Login";
-import LeagueView from "./components/LeagueView";
-import ResetPassword from "./components/ResetPassword";
-import Profile from "./components/Profile";
 import BottomNav from "./components/BottomNav";
+
+// Carregados sob demanda: só quem entra numa liga, no perfil ou no fluxo de
+// redefinir senha baixa esse código — a maioria das visitas fica só em
+// Home/Login, que continuam no bundle principal.
+const LeagueView = lazy(() => import("./components/LeagueView"));
+const Profile = lazy(() => import("./components/Profile"));
+const ResetPassword = lazy(() => import("./components/ResetPassword"));
 
 function LeagueRoute() {
   const { leagueId } = useParams();
@@ -52,13 +56,15 @@ function AppShell() {
 
   return (
     <div className={"duplas-app app-shell" + (showNav ? " has-bottom-nav" : "")}>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/perfil" element={<Profile />} />
-        <Route path="/reset" element={<ResetPassword />} />
-        <Route path="/l/:leagueId" element={<LeagueRoute />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <Suspense fallback={<p className="loading-state">Carregando…</p>}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/perfil" element={<Profile />} />
+          <Route path="/reset" element={<ResetPassword />} />
+          <Route path="/l/:leagueId" element={<LeagueRoute />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
       {showNav && <BottomNav />}
     </div>
   );

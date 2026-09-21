@@ -32,7 +32,7 @@ export default function AthletesTab({
 
   return (
     <div className="groups-stack">
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
 
       {hasGroups && pools.length === 0 && (
         <p className="empty-note">Nenhum grupo criado ainda.</p>
@@ -78,7 +78,7 @@ export default function AthletesTab({
                       {p.uid && <span className="linked-tag">conta vinculada</span>}
                     </span>
                     {isAdmin && (
-                      <button className="icon-btn" onClick={() => onRemoveAthlete(p.id)}>
+                      <button className="icon-btn" aria-label={`Remover ${p.name}`} onClick={() => onRemoveAthlete(p.id)}>
                         ×
                       </button>
                     )}

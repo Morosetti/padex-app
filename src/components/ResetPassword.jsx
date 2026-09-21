@@ -76,7 +76,7 @@ export default function ResetPassword() {
           onChange={(e) => setConfirm(e.target.value)}
           autoComplete="new-password"
         />
-        {error && <p className="form-error">{error}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
         <button type="submit" className="primary-btn full" disabled={busy}>
           {busy ? "Salvando…" : "Salvar senha"}
         </button>

@@ -84,8 +84,8 @@ export default function Login({ auth, note }) {
           />
         )}
 
-        {error && <p className="form-error">{error}</p>}
-        {info && <p className="form-info">{info}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {info && <p className="form-info" aria-live="polite">{info}</p>}
 
         <button type="submit" className="primary-btn full" disabled={busy}>
           {busy ? "Aguarde…" : buttons[mode]}

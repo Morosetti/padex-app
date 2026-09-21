@@ -48,7 +48,7 @@ export default function InviteBox({ leagueId, inviteCode }) {
       </p>
 
       <div className="invite-row">
-        <input type="text" readOnly value={link} onFocus={(e) => e.target.select()} />
+        <input type="text" readOnly aria-label="Link de convite" value={link} onFocus={(e) => e.target.select()} />
         <button className="primary-btn" onClick={() => copy(link, setCopiedLink)}>
           {copiedLink ? "Copiado!" : "Copiar link"}
         </button>
@@ -60,6 +60,7 @@ export default function InviteBox({ leagueId, inviteCode }) {
           <input
             type="text"
             readOnly
+            aria-label="Código de acesso"
             value={code || ""}
             className="invite-code-input"
             onFocus={(e) => e.target.select()}
@@ -75,7 +76,7 @@ export default function InviteBox({ leagueId, inviteCode }) {
           Ao gerar um novo código, o anterior deixa de funcionar. Quem já entrou na liga
           continua com acesso normal.
         </p>
-        {error && <p className="form-error">{error}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
       </div>
     </div>
   );

@@ -15,7 +15,11 @@ export default function ClaimPlayerBox({ leagueId, players, currentUid }) {
   const unclaimed = (players || []).filter((p) => !p.uid);
 
   if (claimedName) {
-    return <p className="form-info">Pronto! Sua conta agora está vinculada a "{claimedName}".</p>;
+    return (
+      <p className="form-info" aria-live="polite">
+        Pronto! Sua conta agora está vinculada a "{claimedName}".
+      </p>
+    );
   }
   if (alreadyLinked || unclaimed.length === 0) return null;
 
@@ -49,7 +53,7 @@ export default function ClaimPlayerBox({ leagueId, players, currentUid }) {
           </li>
         ))}
       </ul>
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
     </div>
   );
 }

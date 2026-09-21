@@ -55,7 +55,7 @@ export default function TournamentMatchesTab({
 
   return (
     <div className="groups-stack">
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
 
       {hasGroupStage && (
         <section className="group-card">

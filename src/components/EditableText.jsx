@@ -12,7 +12,16 @@ export default function EditableText({ value, editable, onSave, placeholder, cla
       <Tag
         className={(className || "") + " editable"}
         onClick={() => setEditing(true)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setEditing(true);
+          }
+        }}
+        role="button"
+        tabIndex={0}
         title="Clique para editar"
+        aria-label={`Editar ${value || placeholder}`}
       >
         {value || placeholder}
       </Tag>

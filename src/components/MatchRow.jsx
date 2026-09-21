@@ -44,9 +44,14 @@ export default function MatchRow({ match, playersById, groupName, isAdmin, onSco
 
   function statusNote(field) {
     if (confirming?.field === field) return null;
-    if (status[field] === "saving") return <span className="score-status saving">salvando…</span>;
-    if (status[field] === "saved") return <span className="score-status saved">✓ salvo</span>;
-    if (status[field] === "error") return <span className="score-status error">não salvou, tente de novo</span>;
+    if (status[field] === "saving") return <span className="score-status saving" aria-live="polite">salvando…</span>;
+    if (status[field] === "saved") return <span className="score-status saved" aria-live="polite">✓ salvo</span>;
+    if (status[field] === "error")
+      return (
+        <span className="score-status error" role="alert">
+          não salvou, tente de novo
+        </span>
+      );
     return null;
   }
 

@@ -118,7 +118,7 @@ export default function Home() {
               {joining ? "entrando…" : "Entrar"}
             </button>
           </div>
-          {joinError && <p className="form-error">{joinError}</p>}
+          {joinError && <p className="form-error" role="alert">{joinError}</p>}
           <button className="link-btn" onClick={closeJoin}>
             cancelar
           </button>

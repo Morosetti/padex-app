@@ -70,7 +70,7 @@ export default function DeleteLeagueBox({ leagueId, leagueName }) {
             placeholder="EXCLUIR"
             autoFocus
           />
-          {error && <p className="form-error">{error}</p>}
+          {error && <p className="form-error" role="alert">{error}</p>}
           <div className="danger-actions">
             <button className="primary-btn" onClick={() => setStep("fechado")}>
               Não, cancelar

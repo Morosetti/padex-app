@@ -36,7 +36,7 @@ export default function PairsTab({ league, isAdmin, onFormPair, onUnpair, error 
 
   return (
     <div className="groups-stack">
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
 
       <section className="group-card">
         <div className="group-card-head">
