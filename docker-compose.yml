@@ -1,0 +1,12 @@
+# Sobe o Padex em http://localhost:8080
+# As credenciais vem do .env local e nao entram no repositorio.
+services:
+  web:
+    build:
+      context: .
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+    ports:
+      - "8080:80"
+    restart: unless-stopped

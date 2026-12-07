@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+dist
+.env
+.env.*
+.vercel
+.netlify
+android-twa
+.serena
+.impeccable
+HEADROOM.md
+README.md
+Dockerfile
+docker-compose.yml
